@@ -9,7 +9,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 import cv2
 import numpy as np
 
-from lama_inpainter import ensure_lama_model, lama_inpaint_patch
+from lama_inpainter import FastLamaVideoSession, ensure_lama_model, lama_inpaint_patch
 from watermark_profiles import (
     detect_dynamic_bright_logo,
     detect_static_subtitles,
@@ -1095,13 +1095,15 @@ def process_video(
             progress_cb(100.0, "Hoàn tất!")
         return
 
-    # Frame-by-frame Inpainting (LaMa AI ONNX or OpenCV Telea/NS) with per-frame active region filtering
+    # Frame-by-frame Inpainting (Fast Keyframe AI LaMa ONNX or OpenCV Telea/NS)
     use_lama = mode == "inpaint_lama"
     method = "ns" if mode == "inpaint_ns" else "telea"
+    lama_session = None
     if use_lama:
         ensure_lama_model(progress_cb=progress_cb)
+        lama_session = FastLamaVideoSession(motion_thresh=5.5, max_keyframe_gap=16)
         if progress_cb:
-            progress_cb(3.0, "Đang khởi tạo AI LaMa ONNX (Siêu sạch)...")
+            progress_cb(3.0, "Đang khởi tạo AI LaMa Fast (Keyframe + Optical Flow)...")
     elif progress_cb:
         progress_cb(2.0, f"Đang khởi tạo bộ xử lý Smart Inpaint ({method.upper()})...")
 
@@ -1166,8 +1168,9 @@ def process_video(
                 t = frame_idx / fps
                 active = [r for r in regions if r.is_active(t)]
                 if active:
-                    if use_lama:
-                        cleaned = lama_inpaint_frame(frame, active, smart_mask=smart_mask)
+                    if use_lama and lama_session is not None:
+                        mask_u8 = _build_lama_mask_for_regions(frame, active, smart_mask=smart_mask)
+                        cleaned = lama_session.process_frame(frame, mask_u8)
                     else:
                         cleaned = inpaint_frame(
                             frame,
@@ -1180,11 +1183,16 @@ def process_video(
                     cleaned = frame
                 proc.stdin.write(cleaned.tobytes())
                 frame_idx += 1
-                step_log = 1 if use_lama else 5
+                step_log = 3 if use_lama else 5
                 if progress_cb and (frame_idx % step_log == 0 or frame_idx == total_frames):
                     pct = min(96.0, 3.0 + (frame_idx / total_frames) * 93.0)
-                    label = "AI LaMa" if use_lama else "Smart Inpaint"
-                    progress_cb(round(pct, 1), f"Đang xóa bằng {label}: khung hình {frame_idx}/{total_frames}...")
+                    if use_lama and lama_session is not None:
+                        progress_cb(
+                            round(pct, 1),
+                            f"AI LaMa Fast: khung {frame_idx}/{total_frames} (AI: {lama_session.keyframes_run}, Flow: {lama_session.frames_warped})",
+                        )
+                    else:
+                        progress_cb(round(pct, 1), f"Đang xóa bằng Smart Inpaint: khung hình {frame_idx}/{total_frames}...")
         finally:
             cap.release()
             try:

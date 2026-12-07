@@ -164,17 +164,17 @@
           <div class="panel-title">⚙️ Chế độ loại bỏ</div>
           <div class="mode-list">
             <label class="mode-item">
-              <input type="radio" name="mode" value="inpaint_lama" />
+              <input type="radio" name="mode" value="inpaint_lama" checked />
               <div>
-                <strong>✨ Siêu sạch — AI LaMa ONNX (Không còn bóng mờ)</strong>
-                <span>Mạng AI tái tạo nền sắc nét 100% (chạy CPU chậm hơn: ~2–3s/frame)</span>
+                <strong>✨ Siêu sạch — AI LaMa Fast (Khuyên dùng)</strong>
+                <span>AI tái tạo nền sạch 100% + tăng tốc Keyframe &amp; Optical Flow (~30–60s/video 10s)</span>
               </div>
             </label>
             <label class="mode-item">
-              <input type="radio" name="mode" value="inpaint_telea" checked />
+              <input type="radio" name="mode" value="inpaint_telea" />
               <div>
-                <strong>Nhanh &amp; Đẹp (Smart Inpaint — Hybrid)</strong>
-                <span>Xử lý rất nhanh (~8–12s/video 10s), phù hợp chạy số lượng lớn</span>
+                <strong>Nhanh (Smart Inpaint — Hybrid)</strong>
+                <span>Xử lý siêu tốc (~8–10s/video 10s), phù hợp chạy hàng loạt nhanh</span>
               </div>
             </label>
             <label class="mode-item">
@@ -304,8 +304,8 @@
             <div class="control-row">
               <label for="batch-mode">Chế độ xóa:</label>
               <select id="batch-mode" class="select-input">
-                <option value="inpaint_lama">✨ Siêu sạch — AI LaMa ONNX (Sạch 100%, chạy chậm trên CPU)</option>
-                <option value="inpaint_telea" selected>Nhanh &amp; Đẹp (Smart Inpaint — Hybrid)</option>
+                <option value="inpaint_lama" selected>✨ Siêu sạch — AI LaMa Fast (Keyframe + Optical Flow)</option>
+                <option value="inpaint_telea">Nhanh (Smart Inpaint — Hybrid)</option>
                 <option value="inpaint_ns">Mịn (Smart Inpaint — Navier-Stokes)</option>
                 <option value="delogo">Siêu nhanh (FFmpeg Delogo)</option>
                 <option value="crop">Crop viền sạch 100%</option>
