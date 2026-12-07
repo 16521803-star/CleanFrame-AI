@@ -1101,7 +1101,7 @@ def process_video(
     lama_session = None
     if use_lama:
         ensure_lama_model(progress_cb=progress_cb)
-        lama_session = FastLamaVideoSession(motion_thresh=5.5, max_keyframe_gap=16)
+        lama_session = FastLamaVideoSession(post_warp_thresh=9.5, max_keyframe_gap=24)
         if progress_cb:
             progress_cb(3.0, "Đang khởi tạo AI LaMa Fast (Keyframe + Optical Flow)...")
     elif progress_cb:
