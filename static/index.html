@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RemoveTagAI — Xóa Watermark Video Meta AI</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-dot"></div>
+      <div>
+        <h1>RemoveTagAI</h1>
+        <p>Tự động nhận dạng &amp; loại bỏ Watermark Video Meta AI (Chạy Local)</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div class="nav-switch">
+        <button id="nav-single" class="nav-btn active">🎬 Xử lý đơn lẻ</button>
+        <button id="nav-batch" class="nav-btn">📦 Xử lý hàng loạt</button>
+      </div>
+      <button id="btn-new-video" class="btn btn-ghost hidden">Tải video khác</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Upload Zone -->
+    <section id="upload-section" class="upload-section">
+      <div id="dropzone" class="dropzone">
+        <div class="dropzone-icon">🎬</div>
+        <h2>Kéo thả video Meta AI vào đây</h2>
+        <p>Hoặc bấm để chọn file từ máy tính (.MP4, .MOV, .MKV, .WEBM)</p>
+        <input id="file-input" type="file" accept="video/*" hidden />
+        <button id="btn-browse" class="btn btn-primary">Chọn Video</button>
+        <div class="upload-note">
+          ✨ Tự động quét &amp; nhận dạng vị trí watermark ngay khi tải lên • 100% xử lý offline trên máy
+        </div>
+      </div>
+      <div id="upload-loading" class="upload-loading hidden">
+        <div class="spinner"></div>
+        <p id="upload-loading-text">Đang tải video &amp; tự động nhận dạng watermark...</p>
+      </div>
+    </section>
+
+    <!-- Studio Workspace -->
+    <section id="studio-section" class="studio hidden">
+      <!-- Left: Canvas + Timeline + Preview -->
+      <div class="studio-left">
+        <div class="card canvas-card">
+          <div class="card-header">
+            <div class="video-meta">
+              <span id="meta-filename" class="filename">video.mp4</span>
+              <span id="meta-badge" class="badge">1080×1920 • 30fps</span>
+            </div>
+            <div class="view-tabs">
+              <button id="tab-edit" class="tab active">Chỉnh vùng chọn</button>
+              <button id="tab-preview" class="tab">Xem trước kết quả</button>
+            </div>
+          </div>
+
+          <div id="detect-banner" class="detect-banner hidden">
+            <span id="detect-banner-text"></span>
+          </div>
+
+          <!-- Edit Mode Canvas -->
+          <div id="editor-wrap" class="canvas-wrap">
+            <canvas id="frame-canvas"></canvas>
+            <div class="canvas-hint">Kéo khung để di chuyển • Kéo góc để chỉnh kích thước • Kéo vùng trống để vẽ khung mới</div>
+          </div>
+
+          <!-- Before / After Preview Mode -->
+          <div id="preview-wrap" class="preview-wrap hidden">
+            <div id="preview-loading" class="preview-loading hidden">
+              <div class="spinner"></div>
+              <span>Đang tạo ảnh xem trước...</span>
+            </div>
+            <div id="compare-container" class="compare-container">
+              <img id="preview-after" alt="Sau khi xóa" />
+              <div id="compare-before-wrap" class="compare-before-wrap">
+                <img id="preview-before" alt="Ảnh gốc" />
+              </div>
+              <div id="compare-divider" class="compare-divider">
+                <div class="compare-handle">⇄</div>
+              </div>
+              <span class="compare-label label-before">Gốc</span>
+              <span class="compare-label label-after">Đã xóa</span>
+            </div>
+          </div>
+
+          <!-- Timeline Scrubber -->
+          <div class="timeline-bar">
+            <label for="timeline-slider">Khung hình:</label>
+            <input id="timeline-slider" type="range" min="0" max="10" step="0.1" value="0" />
+            <span id="timeline-time" class="mono">0.0s / 0.0s</span>
+          </div>
+        </div>
+
+        <!-- Result Video Card -->
+        <div id="result-card" class="card result-card hidden">
+          <div class="card-header">
+            <h3>✅ Video đã xóa Watermark</h3>
+            <span id="result-elapsed" class="badge badge-success">Hoàn tất</span>
+          </div>
+          <video id="result-video" controls playsinline></video>
+          <div class="result-actions">
+            <a id="btn-download" class="btn btn-success" download>⬇ Tải Video Về (.MP4)</a>
+            <button id="btn-single-qr" class="btn btn-accent">📱 Quét QR tải về điện thoại</button>
+            <button id="btn-reprocess" class="btn btn-ghost">Chỉnh lại &amp; xử lý tiếp</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Controls -->
+      <aside class="studio-right">
+        <!-- Auto Detect Panel -->
+        <div class="card panel">
+          <div class="panel-title">🔍 Tự động nhận dạng đa nền tảng</div>
+          <div class="control-row">
+            <label for="detect-profile">Nền tảng / Kiểu Watermark:</label>
+            <select id="detect-profile" class="select-input">
+              <option value="auto" selected>✨ Tự động tất cả (Meta AI / Sora / Kling / Runway / Veo)</option>
+              <option value="meta_ai">Meta AI (Logo động nhảy vị trí)</option>
+              <option value="sora">Sora — OpenAI (Logo động)</option>
+              <option value="kling">Kling AI (Logo góc)</option>
+              <option value="runway">Runway (Logo góc)</option>
+              <option value="veo">Google Veo (Logo góc)</option>
+              <option value="subtitle">Chữ / Phụ đề tĩnh (Hardcoded Subtitles)</option>
+            </select>
+          </div>
+          <div class="control-row">
+            <label for="detect-sensitivity">Độ nhạy nhận dạng: <strong id="sens-val">55%</strong></label>
+            <input id="detect-sensitivity" type="range" min="15" max="90" value="55" />
+          </div>
+          <label class="checkbox-row">
+            <input id="detect-corner-only" type="checkbox" checked />
+            <span>Ưu tiên 4 góc (cho logo tĩnh Kling / Runway / Veo)</span>
+          </label>
+          <button id="btn-auto-detect" class="btn btn-accent full-width">✨ Tự động quét lại Watermark</button>
+        </div>
+
+        <!-- Presets & Regions Panel -->
+        <div class="card panel">
+          <div class="panel-title">📐 Vùng Watermark &amp; Preset nhanh</div>
+          <div class="preset-grid">
+            <button class="btn btn-chip" data-preset="br">Góc dưới phải</button>
+            <button class="btn btn-chip" data-preset="bl">Góc dưới trái</button>
+            <button class="btn btn-chip" data-preset="tr">Góc trên phải</button>
+            <button class="btn btn-chip" data-preset="sub">Phụ đề tĩnh (Dưới)</button>
+          </div>
+
+          <div id="region-list" class="region-list"></div>
+
+          <div id="region-inputs" class="coord-grid hidden">
+            <label>X <input id="inp-x" type="number" min="0" /></label>
+            <label>Y <input id="inp-y" type="number" min="0" /></label>
+            <label>W <input id="inp-w" type="number" min="8" /></label>
+            <label>H <input id="inp-h" type="number" min="8" /></label>
+          </div>
+        </div>
+
+        <!-- Mode & Export Panel -->
+        <div class="card panel">
+          <div class="panel-title">⚙️ Chế độ loại bỏ</div>
+          <div class="mode-list">
+            <label class="mode-item">
+              <input type="radio" name="mode" value="inpaint_lama" />
+              <div>
+                <strong>✨ Siêu sạch — AI LaMa ONNX (Không còn bóng mờ)</strong>
+                <span>Mạng AI tái tạo nền sắc nét 100% (chạy CPU chậm hơn: ~2–3s/frame)</span>
+              </div>
+            </label>
+            <label class="mode-item">
+              <input type="radio" name="mode" value="inpaint_telea" checked />
+              <div>
+                <strong>Nhanh &amp; Đẹp (Smart Inpaint — Hybrid)</strong>
+                <span>Xử lý rất nhanh (~8–12s/video 10s), phù hợp chạy số lượng lớn</span>
+              </div>
+            </label>
+            <label class="mode-item">
+              <input type="radio" name="mode" value="inpaint_ns" />
+              <div>
+                <strong>Mịn (Smart Inpaint — Navier-Stokes)</strong>
+                <span>Khử vết mờ tốt hơn cho nền có chi tiết phẳng</span>
+              </div>
+            </label>
+            <label class="mode-item">
+              <input type="radio" name="mode" value="delogo" />
+              <div>
+                <strong>Siêu nhanh (FFmpeg Delogo)</strong>
+                <span>Xử lý 1–2 giây, phù hợp nền đơn giản hoặc chạy nhanh</span>
+              </div>
+            </label>
+            <label class="mode-item">
+              <input type="radio" name="mode" value="crop" />
+              <div>
+                <strong>Crop viền sạch 100%</strong>
+                <span>Cắt gọn phần viền chứa logo, không còn dấu vết</span>
+              </div>
+            </label>
+          </div>
+
+          <div id="inpaint-options" class="sub-options">
+            <label class="checkbox-row">
+              <input id="opt-smart-mask" type="checkbox" checked />
+              <span>Smart Mask (chỉ xóa nét chữ/logo, giữ nguyên nền)</span>
+            </label>
+            <div class="control-row">
+              <label for="opt-radius">Bán kính phục hồi: <strong id="radius-val">4px</strong></label>
+              <input id="opt-radius" type="range" min="2" max="12" value="4" />
+            </div>
+          </div>
+
+          <label class="checkbox-row" style="margin-top: 10px;">
+            <input id="opt-strip-meta" type="checkbox" checked />
+            <span>Xóa metadata AI (C2PA / EXIF) khỏi file xuất</span>
+          </label>
+
+          <div class="action-stack">
+            <button id="btn-preview-frame" class="btn btn-secondary full-width">👁 Xem trước khung hình này</button>
+            <button id="btn-process" class="btn btn-primary full-width btn-lg">🚀 Xóa Watermark &amp; Xuất Video</button>
+          </div>
+
+          <!-- Progress -->
+          <div id="progress-box" class="progress-box hidden">
+            <div class="progress-head">
+              <span id="progress-msg">Đang xử lý...</span>
+              <strong id="progress-pct">0%</strong>
+            </div>
+            <div class="progress-track">
+              <div id="progress-fill" class="progress-fill"></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Batch Processing Workspace -->
+    <section id="batch-section" class="batch-section hidden">
+      <div class="batch-grid">
+        <!-- Left: Multi-video Dropzone & Queue -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>📦 Danh sách video xử lý hàng loạt</h3>
+              <p class="sub-hint">Tự động nhận dạng vị trí Meta AI cho từng video và xuất thẳng ra thư mục chỉ định</p>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button id="btn-batch-add" class="btn btn-secondary">+ Thêm video</button>
+              <button id="btn-batch-clear" class="btn btn-ghost">Xóa danh sách</button>
+            </div>
+          </div>
+
+          <div id="batch-dropzone" class="batch-dropzone">
+            <div style="font-size:2.1rem;margin-bottom:6px;">📂</div>
+            <strong>Kéo thả nhiều video Meta AI vào đây</strong>
+            <p style="font-size:0.82rem;color:var(--muted);margin-top:4px;">Hoặc bấm để chọn nhiều file cùng lúc (.MP4, .MOV, .MKV, .WEBM)</p>
+            <input id="batch-file-input" type="file" accept="video/*" multiple hidden />
+          </div>
+
+          <div id="batch-summary" class="batch-summary hidden">
+            <div class="progress-head">
+              <span id="batch-summary-text">Tiến độ: 0 / 0 video</span>
+              <strong id="batch-summary-elapsed">0.0s</strong>
+            </div>
+            <div class="progress-track">
+              <div id="batch-summary-fill" class="progress-fill"></div>
+            </div>
+          </div>
+
+          <div id="batch-list" class="batch-list"></div>
+        </div>
+
+        <!-- Right: Batch Settings & Output Folder -->
+        <aside class="studio-right">
+          <div class="card panel">
+            <div class="panel-title">📁 Thư mục xuất video</div>
+            <div class="folder-picker-row">
+              <input id="batch-output-dir" type="text" class="text-input" placeholder="Ví dụ: D:\Videos\MetaAI_Clean" />
+              <button id="btn-pick-folder" class="btn btn-secondary" title="Mở hộp thoại chọn thư mục Windows">📁 Chọn...</button>
+            </div>
+            <button id="btn-open-folder" class="btn btn-ghost full-width" style="margin-top:8px;">📂 Mở thư mục xuất trong Explorer</button>
+            <button id="btn-batch-qr" class="btn btn-accent full-width" style="margin-top:8px;">📱 Quét QR tải về điện thoại (Wi-Fi)</button>
+            <label class="checkbox-row" style="margin-top:10px;margin-bottom:0;">
+              <input id="batch-overwrite" type="checkbox" />
+              <span>Ghi đè nếu trùng tên file trong thư mục xuất</span>
+            </label>
+          </div>
+
+          <div class="card panel">
+            <div class="panel-title">⚙️ Cấu hình xóa hàng loạt</div>
+            <div class="control-row">
+              <label for="batch-profile">Nền tảng / Kiểu Watermark:</label>
+              <select id="batch-profile" class="select-input">
+                <option value="auto" selected>✨ Tự động tất cả (Meta AI / Sora / Kling / Runway / Veo)</option>
+                <option value="meta_ai">Meta AI (Logo động nhảy vị trí)</option>
+                <option value="sora">Sora — OpenAI (Logo động)</option>
+                <option value="kling">Kling AI (Logo góc)</option>
+                <option value="runway">Runway (Logo góc)</option>
+                <option value="veo">Google Veo (Logo góc)</option>
+                <option value="subtitle">Chữ / Phụ đề tĩnh (Hardcoded Subtitles)</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <label for="batch-mode">Chế độ xóa:</label>
+              <select id="batch-mode" class="select-input">
+                <option value="inpaint_lama">✨ Siêu sạch — AI LaMa ONNX (Sạch 100%, chạy chậm trên CPU)</option>
+                <option value="inpaint_telea" selected>Nhanh &amp; Đẹp (Smart Inpaint — Hybrid)</option>
+                <option value="inpaint_ns">Mịn (Smart Inpaint — Navier-Stokes)</option>
+                <option value="delogo">Siêu nhanh (FFmpeg Delogo)</option>
+                <option value="crop">Crop viền sạch 100%</option>
+              </select>
+            </div>
+
+            <div class="control-row">
+              <label for="batch-sensitivity">Độ nhạy nhận dạng: <strong id="batch-sens-val">55%</strong></label>
+              <input id="batch-sensitivity" type="range" min="20" max="90" value="55" />
+            </div>
+
+            <div class="control-row">
+              <label for="batch-radius">Bán kính phục hồi: <strong id="batch-radius-val">4px</strong></label>
+              <input id="batch-radius" type="range" min="2" max="10" value="4" />
+            </div>
+
+            <label class="checkbox-row">
+              <input id="batch-smart-mask" type="checkbox" checked />
+              <span>Smart Mask + Reverse Alpha (xóa sắc nét)</span>
+            </label>
+            <label class="checkbox-row">
+              <input id="batch-strip-meta" type="checkbox" checked />
+              <span>Xóa metadata AI (C2PA / EXIF)</span>
+            </label>
+
+            <div class="action-stack">
+              <button id="btn-batch-start" class="btn btn-primary full-width btn-lg" disabled>🚀 Bắt đầu xóa hàng loạt</button>
+              <button id="btn-batch-cancel" class="btn btn-danger full-width hidden">⏹ Dừng hàng đợi</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- Folder Browser Modal -->
+  <div id="folder-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:560px;">
+      <div class="modal-header">
+        <h3>📁 Chọn thư mục xuất video</h3>
+        <button id="folder-close" class="region-del" style="font-size:1.1rem;">✕</button>
+      </div>
+      <div id="folder-shortcuts" class="folder-chips"></div>
+      <div id="folder-drives" class="folder-chips"></div>
+      <div class="folder-path-bar">
+        <button id="folder-up" class="btn btn-secondary" title="Lên thư mục cha">⬆ Lên</button>
+        <input id="folder-current-path" type="text" class="text-input mono" readonly />
+        <button id="folder-new-btn" class="btn btn-secondary" title="Tạo thư mục mới">+ Mới</button>
+      </div>
+      <div id="folder-entries" class="folder-entries"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;">
+        <button id="folder-cancel" class="btn btn-ghost">Hủy</button>
+        <button id="folder-select-btn" class="btn btn-primary">✅ Chọn thư mục này</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR Share Modal -->
+  <div id="qr-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>📱 Quét QR để tải về điện thoại</h3>
+        <button id="qr-close" class="region-del" style="font-size:1.1rem;">✕</button>
+      </div>
+      <p id="qr-subtitle" class="sub-hint" style="margin-bottom:14px;"></p>
+      <div id="qr-box" class="qr-box"></div>
+      <div class="qr-url-row">
+        <input id="qr-url-input" type="text" class="text-input mono" readonly />
+        <button id="qr-copy-btn" class="btn btn-secondary">Copy</button>
+      </div>
+      <div class="qr-tip">
+        💡 Mở Camera trên <strong>S24 Ultra</strong> quét mã trên (chung mạng Wi-Fi với PC). Nếu Windows Firewall hỏi quyền truy cập mạng, bấm <strong>Allow Access</strong>.
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
