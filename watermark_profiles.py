@@ -5,12 +5,12 @@ import numpy as np
 
 # Supported watermark detection profiles
 WATERMARK_PROFILES = [
-    {"id": "auto", "name": "✨ Tự động tất cả (Meta AI / Sora / Kling / Runway / Veo)"},
+    {"id": "auto", "name": "✨ Tự động tất cả (Meta AI / Gemini / Sora / Kling / Runway / Veo)"},
     {"id": "meta_ai", "name": "Meta AI (Logo động nhảy vị trí)"},
+    {"id": "veo", "name": "Google Gemini / Veo (Ngôi sao ✦ góc dưới phải)"},
     {"id": "sora", "name": "Sora — OpenAI (Logo động / bán trong suốt)"},
     {"id": "kling", "name": "Kling AI (Logo góc dưới phải / trên trái)"},
     {"id": "runway", "name": "Runway (Logo góc dưới phải)"},
-    {"id": "veo", "name": "Google Veo (Logo góc dưới phải)"},
     {"id": "subtitle", "name": "Chữ / Phụ đề tĩnh (Hardcoded Subtitles)"},
 ]
 

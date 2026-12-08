@@ -654,6 +654,13 @@ def build_inpaint_mask(
             sub_mask = cv2.dilate(sub_mask, k_dil, iterations=1)
             k_close = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
             sub_mask = cv2.morphologyEx(sub_mask, cv2.MORPH_CLOSE, k_close)
+            # Fill interior holes of solid shapes (e.g. Gemini 4-point star, circular badges, solid icons)
+            # so top-hat never leaves an unmasked hollow center!
+            contours, _ = cv2.findContours(sub_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+            if contours:
+                filled = np.zeros_like(sub_mask)
+                cv2.drawContours(filled, contours, -1, 255, thickness=cv2.FILLED)
+                sub_mask = np.maximum(sub_mask, filled)
 
         mask[r.y : r.y + r.h, r.x : r.x + r.w] = np.maximum(
             mask[r.y : r.y + r.h, r.x : r.x + r.w], sub_mask
