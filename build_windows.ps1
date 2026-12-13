@@ -42,7 +42,12 @@ if ($Lite) {
 if (Test-Path "dist\CleanFrame-AI") { Remove-Item -Recurse -Force "dist\CleanFrame-AI" }
 if (Test-Path "build\CleanFrame-AI") { Remove-Item -Recurse -Force "build\CleanFrame-AI" }
 
-& .\.venv\Scripts\pyinstaller.exe --noconfirm "CleanFrame-AI.spec"
+$pyinstallerExe = Join-Path $PSScriptRoot ".venv\Scripts\pyinstaller.exe"
+if (-not (Test-Path $pyinstallerExe)) {
+    $cmd = Get-Command pyinstaller -ErrorAction SilentlyContinue
+    if ($cmd) { $pyinstallerExe = $cmd.Source } else { throw "pyinstaller not found." }
+}
+& $pyinstallerExe --noconfirm "CleanFrame-AI.spec"
 if ($LASTEXITCODE -ne 0) {
     throw "PyInstaller build failed with exit code $LASTEXITCODE"
 }
