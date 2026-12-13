@@ -2,5 +2,8 @@
 __pycache__/
 data/
 models/
+build/
+dist/
+vendor/
 PLAN.md
 *.pyc

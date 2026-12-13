@@ -10,13 +10,14 @@ import cv2
 import numpy as np
 
 from lama_inpainter import FastLamaVideoSession, ensure_lama_model, lama_inpaint_patch
+from paths import get_bundle_dir, subprocess_no_window_kwargs
 from watermark_profiles import (
     detect_dynamic_bright_logo,
     detect_static_subtitles,
 )
 
-BASE_DIR = Path(__file__).resolve().parent
-TEMPLATE_PATH = BASE_DIR / "assets" / "meta_ai_template.png"
+BUNDLE_DIR = get_bundle_dir()
+TEMPLATE_PATH = BUNDLE_DIR / "assets" / "meta_ai_template.png"
 _CACHED_TEMPLATE: Optional[np.ndarray] = None
 
 
@@ -112,7 +113,7 @@ def probe_video(video_path: str) -> Dict:
             "-show_streams",
             video_path,
         ]
-        res = subprocess.run(cmd, capture_output=True, text=True, check=True)
+        res = subprocess.run(cmd, capture_output=True, text=True, check=True, **subprocess_no_window_kwargs())
         data = json.loads(res.stdout)
         streams = data.get("streams", [])
         for s in streams:
@@ -1081,6 +1082,7 @@ def process_video(
                 text=True,
                 encoding="utf-8",
                 errors="replace",
+                **subprocess_no_window_kwargs(),
             )
             assert proc.stdout is not None
             for line in proc.stdout:
@@ -1163,6 +1165,7 @@ def process_video(
             stdin=subprocess.PIPE,
             stdout=subprocess.DEVNULL,
             stderr=err_file,
+            **subprocess_no_window_kwargs(),
         )
         assert proc.stdin is not None
 

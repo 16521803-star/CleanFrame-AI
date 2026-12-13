@@ -7,8 +7,9 @@ from typing import Callable, Optional
 import cv2
 import numpy as np
 
-BASE_DIR = Path(__file__).resolve().parent
-MODELS_DIR = BASE_DIR / "models"
+from paths import find_bundled_model, get_models_dir
+
+MODELS_DIR = get_models_dir()
 LAMA_MODEL_PATH = MODELS_DIR / "lama_fp32.onnx"
 LAMA_MODEL_URL = "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx"
 
@@ -21,26 +22,37 @@ _DOWNLOAD_STATE = {
 }
 
 
+def _resolve_lama_path() -> Optional[Path]:
+    bundled = find_bundled_model("lama_fp32.onnx")
+    if bundled is not None:
+        return bundled
+    if LAMA_MODEL_PATH.exists() and LAMA_MODEL_PATH.stat().st_size > 50_000_000:
+        return LAMA_MODEL_PATH
+    return None
+
+
 def is_lama_ready() -> bool:
-    return LAMA_MODEL_PATH.exists() and LAMA_MODEL_PATH.stat().st_size > 50_000_000
+    return _resolve_lama_path() is not None
 
 
 def get_lama_status() -> dict:
-    ready = is_lama_ready()
-    size_mb = round(LAMA_MODEL_PATH.stat().st_size / (1024 * 1024), 1) if LAMA_MODEL_PATH.exists() else 0.0
+    resolved = _resolve_lama_path()
+    ready = resolved is not None
+    size_mb = round(resolved.stat().st_size / (1024 * 1024), 1) if resolved is not None else 0.0
     return {
         "ready": ready,
         "downloading": _DOWNLOAD_STATE["downloading"],
         "progress": _DOWNLOAD_STATE["progress"],
         "error": _DOWNLOAD_STATE["error"],
         "size_mb": size_mb,
-        "path": str(LAMA_MODEL_PATH),
+        "path": str(resolved or LAMA_MODEL_PATH),
     }
 
 
 def ensure_lama_model(progress_cb: Optional[Callable[[float, str], None]] = None) -> Path:
-    if is_lama_ready():
-        return LAMA_MODEL_PATH
+    resolved = _resolve_lama_path()
+    if resolved is not None:
+        return resolved
 
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     tmp_path = MODELS_DIR / "lama_fp32.onnx.part"
@@ -82,8 +94,7 @@ def _get_session():
     with _SESSION_LOCK:
         if _SESSION is not None:
             return _SESSION
-        if not is_lama_ready():
-            ensure_lama_model()
+        model_path = _resolve_lama_path() or ensure_lama_model()
         import onnxruntime as ort
 
         opts = ort.SessionOptions()
@@ -92,7 +103,7 @@ def _get_session():
         opts.intra_op_num_threads = max(2, min(8, cpu_count))
         opts.inter_op_num_threads = 1
         _SESSION = ort.InferenceSession(
-            str(LAMA_MODEL_PATH),
+            str(model_path),
             sess_options=opts,
             providers=["CPUExecutionProvider"],
         )

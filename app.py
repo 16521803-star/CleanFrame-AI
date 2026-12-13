@@ -21,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from lama_inpainter import get_lama_status
+from paths import configure_ffmpeg_path, get_bundle_dir, get_data_dir
 from processor import (
     Region,
     auto_detect_watermark,
@@ -31,19 +32,20 @@ from processor import (
 )
 from watermark_profiles import WATERMARK_PROFILES, get_platform_preset_box
 
-BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / "data"
+configure_ffmpeg_path()
+
+BUNDLE_DIR = get_bundle_dir()
+DATA_DIR = get_data_dir()
 UPLOAD_DIR = DATA_DIR / "uploads"
 OUTPUT_DIR = DATA_DIR / "outputs"
 BATCH_OUTPUT_DIR = DATA_DIR / "batch_outputs"
-STATIC_DIR = BASE_DIR / "static"
+STATIC_DIR = BUNDLE_DIR / "static"
 
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 BATCH_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-STATIC_DIR.mkdir(parents=True, exist_ok=True)
 
-app = FastAPI(title="Meta AI Watermark Remover", version="1.1.0")
+app = FastAPI(title="CleanFrame-AI", version="1.2.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
