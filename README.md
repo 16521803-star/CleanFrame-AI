@@ -34,8 +34,8 @@
 
 ## Quick Start (Windows)
 
-### Option 1: Windows Installer / Standalone `.exe`
-1. Build or download **`CleanFrame-AI-Setup-v1.2.0.exe`** (or run `dist\CleanFrame-AI\CleanFrame-AI.exe` directly).
+### Option 1: Windows Installer (Recommended — 1-Click Install)
+1. Download **`CleanFrame-AI-Setup-v1.2.0.exe`** from the [GitHub Releases](https://github.com/16521803-star/CleanFrame-AI/releases/latest) page (direct download: [CleanFrame-AI-Setup-v1.2.0.exe](https://github.com/16521803-star/CleanFrame-AI/releases/download/v1.2.0/CleanFrame-AI-Setup-v1.2.0.exe)).
 2. Run the installer — no Python or FFmpeg setup required. It installs into `%LocalAppData%\Programs\CleanFrame-AI` without requiring admin privileges and creates Desktop & Start Menu shortcuts.
 3. Launch **CleanFrame-AI** (or **CleanFrame-AI (Web Browser Mode)** from the Start Menu).
 
@@ -94,6 +94,8 @@ Build outputs:
 
 ```text
 CleanFrame-AI/
+├── .github/workflows/
+│   └── release.yml         # Automated GitHub Actions build & release on v* tags
 ├── desktop_app.py          # Native Windows desktop entry point (PyWebView + Uvicorn)
 ├── app.py                  # FastAPI backend (Studio, Batch, Folder Browser, LAN QR share)
 ├── processor.py            # Core video pipeline, dynamic tracker, hybrid & FFmpeg filters
